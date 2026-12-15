@@ -336,9 +336,16 @@ textarea {
   resize: vertical;
 }
 
+.form-group.invalid label {
+  color: #e53935;
+  font-weight: bold;
+}
+
 .form-group.invalid input,
 .form-group.invalid textarea {
   border-color: #e53935;
+  background-color: rgba(229, 57, 53, 0.06);
+  outline: 2px solid rgba(229, 57, 53, 0.25);
 }
 
 .error-message {

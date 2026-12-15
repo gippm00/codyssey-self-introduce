@@ -81,6 +81,7 @@ const checkField = (input) => {
   const error = rules[input.name](input.value);
   const group = input.closest('.form-group');
   group.classList.toggle('invalid', error !== '');
+  input.setAttribute('aria-invalid', error !== '' ? 'true' : 'false');
   group.querySelector('.error-message').textContent = error;
   return error === '';
 };
@@ -93,13 +94,17 @@ contactForm.addEventListener('input', (event) => {
 contactForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const { name, email, message } = contactForm.elements;
-  const results = [name, email, message].map(checkField);
-  if (!results.every(Boolean)) return;
+  const fields = [name, email, message];
+  const results = fields.map(checkField);
+  if (!results.every(Boolean)) {
+    fields[results.indexOf(false)].focus();
+    return;
+  }
   successMessage.textContent = `${name.value}님, 메시지가 잘 전송되었어요!`;
   contactForm.reset();
 });
 
-let projectState = { status: 'loading', repos: [] };
+let projectState = { status: 'loading', repos: [], errorMessage: '' };
 
 const createCard = ({ name, description, language, html_url }) => `
   <article class="card">
@@ -111,7 +116,7 @@ const createCard = ({ name, description, language, html_url }) => `
 `;
 
 const renderProjects = () => {
-  const { status, repos } = projectState;
+  const { status, repos, errorMessage } = projectState;
   if (status === 'loading') {
     projectList.innerHTML = `
       <div class="status">
@@ -122,7 +127,7 @@ const renderProjects = () => {
   } else if (status === 'error') {
     projectList.innerHTML = `
       <div class="status">
-        <p>프로젝트를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
+        <p>${errorMessage || '프로젝트를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'}</p>
         <button class="retry-btn" type="button">다시 시도</button>
       </div>
     `;
@@ -143,23 +148,34 @@ const setProjectState = (nextState) => {
 };
 
 const fetchProjects = async () => {
-  setProjectState({ status: 'loading', repos: [] });
+  setProjectState({ status: 'loading', repos: [], errorMessage: '' });
   try {
     const response = await fetch(
       `https://api.github.com/users/${GITHUB_USER}/repos?sort=updated`
     );
+    if (response.status === 403) {
+      throw new Error('GitHub API 요청 한도를 넘었어요. 잠시 뒤에 다시 시도해 주세요.');
+    }
     if (!response.ok) {
-      throw new Error(`GitHub API 오류: ${response.status}`);
+      throw new Error(`프로젝트를 불러오지 못했어요. (오류 코드 ${response.status})`);
     }
     const data = await response.json();
     const repos = data.filter((repo) => !repo.fork);
     setProjectState({
       status: repos.length === 0 ? 'empty' : 'success',
       repos,
+      errorMessage: '',
     });
   } catch (error) {
     console.error(error);
-    setProjectState({ status: 'error', repos: [] });
+    const isNetworkError = error instanceof TypeError;
+    setProjectState({
+      status: 'error',
+      repos: [],
+      errorMessage: isNetworkError
+        ? '네트워크 연결을 확인한 뒤 다시 시도해 주세요.'
+        : error.message,
+    });
   }
 };
 
