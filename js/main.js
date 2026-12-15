@@ -13,7 +13,9 @@ const contactForm = document.querySelector('.contact-form');
 const successMessage = document.querySelector('.success-message');
 
 hamburger.addEventListener('click', () => {
-  navMenu.classList.toggle('active');
+  const isOpen = navMenu.classList.toggle('active');
+  hamburger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  hamburger.setAttribute('aria-label', isOpen ? '메뉴 닫기' : '메뉴 열기');
 });
 
 document.querySelectorAll('a[href^="#"]').forEach((link) => {
@@ -24,6 +26,8 @@ document.querySelectorAll('a[href^="#"]').forEach((link) => {
       target.scrollIntoView({ behavior: 'smooth' });
     }
     navMenu.classList.remove('active');
+    hamburger.setAttribute('aria-expanded', 'false');
+    hamburger.setAttribute('aria-label', '메뉴 열기');
   });
 });
 
@@ -42,6 +46,7 @@ let theme = localStorage.getItem('theme') || 'light';
 const renderTheme = () => {
   document.documentElement.dataset.theme = theme;
   themeToggle.textContent = theme === 'dark' ? '라이트 모드' : '다크 모드';
+  themeToggle.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
 };
 
 renderTheme();
