@@ -96,7 +96,9 @@ contactForm.addEventListener('input', (event) => {
   successMessage.textContent = '';
 });
 
-contactForm.addEventListener('submit', (event) => {
+const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mzegyowk';
+
+contactForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const { name, email, message } = contactForm.elements;
   const fields = [name, email, message];
@@ -105,8 +107,27 @@ contactForm.addEventListener('submit', (event) => {
     fields[results.indexOf(false)].focus();
     return;
   }
-  successMessage.textContent = `${name.value}님, 메시지가 잘 전송되었어요!`;
-  contactForm.reset();
+  const submitButton = contactForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  successMessage.textContent = '메시지를 보내는 중이에요...';
+  try {
+    const response = await fetch(FORMSPREE_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        name: name.value.trim(),
+        email: email.value.trim(),
+        message: message.value.trim(),
+      }),
+    });
+    if (!response.ok) throw new Error('전송 실패');
+    successMessage.textContent = `${name.value}님, 메시지가 잘 전송되었어요!`;
+    contactForm.reset();
+  } catch {
+    successMessage.textContent = '전송에 실패했어요. 잠시 후 다시 시도해 주세요.';
+  } finally {
+    submitButton.disabled = false;
+  }
 });
 
 let projectState = { status: 'loading', repos: [], errorMessage: '' };
